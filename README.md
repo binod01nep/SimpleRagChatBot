@@ -1,52 +1,48 @@
 # Simple CLI RAG bot
 
-A small command-line question-answer bot using Google Gemini embeddings, a persisted local Chroma database, and Groq chat completions.
+A command-line RAG question-answer bot. It embeds `context.txt` with Google's Gemini embedding model, stores vectors locally in Chroma, and uses Groq's API to run the `openai/gpt-oss-20b` chat model through LangChain's `ChatGroq` integration. The `openai/` prefix is the model name used by Groq; requests are sent to Groq, not to the OpenAI API.
+
+## Requirements
+
+- Python 3.11 or newer
+- [uv](https://docs.astral.sh/uv/getting-started/installation/)
+- A Groq API key and a Google Gemini API key
 
 ## Setup
 
-1. Install Python 3.11 or newer.
-2. Create and activate a virtual environment, then install dependencies:
+From the project directory, create the virtual environment and install the dependencies from `pyproject.toml` / `uv.lock`:
 
-   ```bash
-   python -m venv .venv
-   # Windows: .venv\Scripts\activate
-   # macOS/Linux: source .venv/bin/activate
-   pip install -r requirements.txt
-   ```
+```powershell
+uv sync
+```
 
-3. Copy `.env.example` to `.env` and add your keys. Get a free Groq API key at [console.groq.com/keys](https://console.groq.com/keys) and a Google Gemini API key at [aistudio.google.com/app/apikey](https://aistudio.google.com/app/apikey). Availability and free quotas depend on each provider's current terms.
-4. Edit `context.txt` with the text you want to query.
+Copy `.env.example` to `.env` and fill in the keys:
 
-The first launch embeds the context and creates `./chroma_db`. Later launches reuse it. Run with `--rebuild` after changing the source text.
+```powershell
+Copy-Item .env.example .env
+```
+
+Get a Groq API key at [console.groq.com/keys](https://console.groq.com/keys), and a Gemini API key at [Google AI Studio](https://aistudio.google.com/app/apikey). Provider access and free quotas depend on their current terms. Keep `.env` private; it is ignored by Git.
+
+Edit `context.txt` with the text you want the bot to search.
 
 ## Run
 
-Interactive mode:
-
-```bash
-python main.py
+```powershell
+uv run main.py
 ```
 
-Demo mode is also interactive. It does not run preset questions; enter any question you want:
+Enter any question at the `You:` prompt. Type `exit` or `quit` to stop. On its first run, the app splits and embeds `context.txt` and creates the local `chroma_db` directory. Later runs reuse that database. If you change `context.txt`, remove the local `chroma_db` directory before running again to rebuild the index.
 
-```bash
-python main.py --demo
-```
+The model answers using retrieved context only and is prompted to reply exactly `I don't know` when the answer is not present. Each response includes query latency in milliseconds.
 
-Rebuild the vector store and run the demo:
-
-```bash
-python main.py --demo --rebuild
-```
-
-Set `GROQ_MODEL` in `.env` to change the chat model; the default is `llama-3.1-8b-instant`. The prompt instructs the model to use only retrieved facts and to say exactly `I don't know` when unsupported. Latency reports the model query time in milliseconds, excluding indexing.
-
-## Sample interactive output
+## Example
 
 ```text
-RAG bot ready. Ask any question about context.txt. Type 'exit' or 'quit' to stop.
+RAG Bot Ready! Type 'exit' to stop.
 
 You: What do engineers monitor?
-Bot: They monitor tracing, cost, and latency.
-Latency: 612 ms
+
+Bot: Engineers monitor tracing, cost, and latency.
+Latency: 620 ms
 ```
